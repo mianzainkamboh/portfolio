@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { WorkflowScene } from "@/lib/workflowScene";
 
-const LABELS = ["Trigger", "AI Agent", "Content", "Review", "Report", "Deliver"];
-
 export default function WorkflowStage() {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -16,16 +14,15 @@ export default function WorkflowStage() {
     let cancelled = false;
     let visible = false;
 
-    // Fetch the 3D code only when the visitor gets close to the footer.
+    // Fetch the 3D code only when the visitor gets close to it.
     const loader = new IntersectionObserver(async ([entry]) => {
       if (!entry.isIntersecting) return;
       loader.disconnect();
       try {
         const { createWorkflowScene } = await import("@/lib/workflowScene");
         if (cancelled) return;
-        const labels = [...stage.querySelectorAll<HTMLElement>(".workflow-label")];
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        scene = createWorkflowScene(stage, canvas, labels, reduced);
+        scene = createWorkflowScene(stage, canvas, reduced);
         scene.setRunning(visible);
         setStatus("ready");
       } catch {
@@ -48,18 +45,16 @@ export default function WorkflowStage() {
     };
   }, []);
 
-  // Without WebGL the page simply ends with the regular footer.
+  // Without WebGL the contact section simply shows its text and form.
   if (status === "failed") return null;
 
   return (
     <div
       ref={stageRef}
       className={`workflow-stage ${status === "ready" ? "is-ready" : ""}`}
-      role="img"
-      aria-label="Animated workflow: a trigger starts an AI agent, which produces content, review and report steps that are then delivered."
+      aria-hidden="true"
     >
       <canvas ref={canvasRef} />
-      {LABELS.map((label) => <span className="workflow-label" key={label}>{label}</span>)}
     </div>
   );
 }

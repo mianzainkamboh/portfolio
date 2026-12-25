@@ -368,6 +368,7 @@ export default function Home() {
         </section>
 
         <section className="contact section-pad dark-section" id="contact">
+          <WorkflowStage />
           <div className="section-index section-index-light">05 <span>/</span> COMMS</div>
           <div className="contact-layout">
             <div className="contact-intro"><div className="section-label mint-label">GET_IN_TOUCH</div><h2>Have a system<br />in mind?</h2><p>Bring the messy version. We’ll find the signal, define the architecture, and build the part that moves everything forward.</p><div className="contact-links"><a href={`mailto:${EMAIL}`}><Mail size={17} /> {EMAIL} <ArrowUpRight size={14} /></a><span><MapPin size={17} /> Lahore, Punjab, Pakistan</span><a href="https://www.linkedin.com/in/zain-ul-abideen-32a1512a5/" target="_blank" rel="noreferrer"><Linkedin size={17} /> LinkedIn profile <ArrowUpRight size={14} /></a></div></div>
@@ -385,10 +386,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="footer">
-        <WorkflowStage />
-        <div className="site-footer"><a className="wordmark" href="#home"><span className="wordmark-mark">[Z]</span><span>ZAIN.</span></a><span>AI AUTOMATION ENGINEER · 2026</span><span>BUILT FOR THE NEXT ITERATION <Sparkles size={14} /></span></div>
-      </footer>
+      <footer className="site-footer"><a className="wordmark" href="#home"><span className="wordmark-mark">[Z]</span><span>ZAIN.</span></a><span>AI AUTOMATION ENGINEER · 2026</span><span>BUILT FOR THE NEXT ITERATION <Sparkles size={14} /></span></footer>
     </div>
   );
 }

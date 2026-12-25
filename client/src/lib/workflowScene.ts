@@ -115,7 +115,6 @@ export type WorkflowScene = { setRunning(running: boolean): void; dispose(): voi
 export function createWorkflowScene(
   container: HTMLElement,
   canvas: HTMLCanvasElement,
-  labels: HTMLElement[],
   reducedMotion: boolean,
 ): WorkflowScene {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
@@ -204,25 +203,28 @@ export function createWorkflowScene(
     return { line, packets, curve: null as unknown as THREE.CubicBezierCurve3 };
   });
 
-  // Wide screens flow left to right; tall screens flow back to front.
+  // Wide stages flow left to right; tall stages flow back to front.
   let vertical = false;
   let laneScale = 0;
+  let alongScale = 1;
   const place = (along: number, across: number) =>
     vertical ? new THREE.Vector3(across * laneScale, 0, along) : new THREE.Vector3(along, 0, across * laneScale);
 
   function layout() {
-    const nextVertical = width < 640;
-    // Smaller stages need wider lanes so labels clear the tile below.
-    const nextScale = nextVertical ? 1 : width < 1000 ? 1.3 : 1.12;
+    const nextVertical = width < height * 1.15;
+    // Compact stages are shorter with wider lanes.
+    const compact = !nextVertical && width < 1000;
+    const nextScale = nextVertical ? 1 : compact ? 1.3 : 1.12;
     if (nextVertical === vertical && nextScale === laneScale) return;
     vertical = nextVertical;
     laneScale = nextScale;
-    NODES.forEach(({ along, across }, i) => nodes[i].group.position.copy(place(along, across)));
+    alongScale = compact ? 0.9 : 1;
+    NODES.forEach(({ along, across }, i) => nodes[i].group.position.copy(place(along * alongScale, across)));
     EDGES.forEach(({ from, to }, i) => {
       const a = NODES[from];
       const b = NODES[to];
-      const start = a.along + a.size / 2 - 0.08;
-      const end = b.along - b.size / 2 + 0.08;
+      const start = a.along * alongScale + a.size / 2 - 0.08;
+      const end = b.along * alongScale - b.size / 2 + 0.08;
       const bend = (end - start) * 0.5;
       edges[i].curve = new THREE.CubicBezierCurve3(
         place(start, a.across),
@@ -239,7 +241,7 @@ export function createWorkflowScene(
   let height = 0;
   const point = new THREE.Vector3();
 
-  /** Pull the camera back just far enough for every tile and label to fit. */
+  /** Pull the camera back just far enough for every tile to fit. */
   function fitCamera() {
     const direction = new THREE.Vector3(0, vertical ? 1.15 : 0.72, 1).normalize();
     const fits = (distance: number) => {
@@ -249,7 +251,7 @@ export function createWorkflowScene(
       return NODES.every(({ along, across, size }) =>
         [-1, 1].every((sx) =>
           [-1, 1].every((sz) => {
-            point.copy(place(along, across)).add(new THREE.Vector3((sx * size) / 2, 0, sz * (size / 2 + 0.55))).project(camera);
+            point.copy(place(along * alongScale, across)).add(new THREE.Vector3((sx * size) / 2, 0, sz * (size / 2 + 0.55))).project(camera);
             return Math.abs(point.x) < 0.88 && Math.abs(point.y) < 0.82;
           }),
         ),
@@ -334,17 +336,6 @@ export function createWorkflowScene(
       world.rotation.y = damp(world.rotation.y, pointer.x * 0.13 + Math.sin(time * 0.22) * 0.03, 2.5, delta);
       world.rotation.x = damp(world.rotation.x, pointer.y * 0.06, 2.5, delta);
     }
-
-    world.updateMatrixWorld();
-    labels.forEach((label, i) => {
-      const { size, across } = NODES[i];
-      // On tall screens the lines leave downwards, so labels sit beside them.
-      const side = vertical ? (across < 0 ? "calc(-100% - 10px)" : "10px") : "-50%";
-      const beside = vertical && i === AGENT;
-      point.set(beside ? size / 2 : 0, -0.2, beside ? 0 : size / 2 + 0.16).applyMatrix4(nodes[i].group.matrixWorld).project(camera);
-      label.style.transform = `translate(${((point.x + 1) / 2) * width}px, ${((1 - point.y) / 2) * height}px) translateX(${side})`;
-      label.style.opacity = String(easeOut(clamp((time - 0.5 - i * 0.13) / 1, 0, 1)) * (0.62 + activity[i] * 0.38));
-    });
 
     renderer.render(scene, camera);
   }

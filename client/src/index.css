@@ -214,8 +214,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--mint); outline-
 .project-link:hover { color: var(--ink); }
 .project-link svg { color: var(--mint-deep); }
 
-.contact { padding-bottom: 6.5rem; }
-.contact-layout { max-width: 1130px; margin: 4.25rem auto 0; display: grid; grid-template-columns: minmax(0, .9fr) minmax(370px, .9fr); gap: clamp(3rem, 10vw, 10rem); }
+.contact { overflow: hidden; padding-bottom: clamp(6.5rem, 12vw, 13rem); }
+.contact > :not(.workflow-stage) { position: relative; z-index: 1; }
+.contact-layout { max-width: 1130px; margin: 4.25rem auto 0; display: grid; grid-template-columns: minmax(0, .9fr) minmax(370px, .9fr); gap: 0 clamp(3rem, 10vw, 10rem); }
 .contact h2 { margin-top: .95rem; color: var(--white); }
 .contact-intro > p { max-width: 475px; color: rgba(251, 252, 248, .62); line-height: 1.75; }
 .contact-links { display: grid; gap: .85rem; margin-top: 3.6rem; }
@@ -224,7 +225,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--mint); outline-
 .contact-links a:hover { color: var(--mint); }
 .contact-links svg { color: var(--mint); flex: 0 0 auto; }
 .contact-links a svg:last-child { margin-left: .1rem; color: rgba(251, 252, 248, .62); }
-.contact-form { border: 1px solid var(--dark-line); padding: clamp(1.3rem, 3vw, 2.2rem); background: rgba(255,255,255,.025); }
+.contact-form { border: 1px solid var(--dark-line); padding: clamp(1.3rem, 3vw, 2.2rem); background: rgba(9, 32, 28, .66); backdrop-filter: blur(7px); }
 .form-heading { display: flex; justify-content: space-between; color: var(--mint); margin-bottom: 2.3rem; font-size: .72rem; }
 .contact-form label { display: grid; gap: .55rem; margin-bottom: 1.25rem; }
 .contact-form label > span { color: rgba(251, 252, 248, .62); font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; }
@@ -241,11 +242,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--mint); outline-
 .form-success-actions + p { margin-top: 1.2rem; }
 .form-success pre { width: 100%; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: .8rem; color: var(--white); }
 .form-success a { color: var(--mint); }
-.footer { background: #04130f; }
-.workflow-stage { position: relative; height: clamp(400px, 42vw, 620px); overflow: hidden; background: linear-gradient(var(--ink), #04130f 45%); }
-.workflow-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; mask-image: linear-gradient(#000 85%, transparent); transition: opacity 1.2s ease; }
+.workflow-stage { position: absolute; left: 0; right: 0; bottom: clamp(-110px, -9vw, -70px); height: clamp(600px, 56vw, 820px); pointer-events: none; }
+.workflow-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; mask-image: linear-gradient(transparent, #000 18%, #000 88%, transparent); transition: opacity 1.2s ease; }
 .workflow-stage.is-ready canvas { opacity: 1; }
-.workflow-label { position: absolute; top: 0; left: 0; opacity: 0; color: var(--white); font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; pointer-events: none; will-change: transform; }
 .site-footer { min-height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.5rem clamp(1.5rem, 6vw, 7.5rem); background: #04130f; color: rgba(251, 252, 248, .62); font-family: var(--mono); font-size: .72rem; letter-spacing: .1em; }
 .site-footer > span:last-child { display: inline-flex; align-items: center; gap: .4rem; color: var(--mint); }
 
@@ -265,6 +264,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--mint); outline-
   .section-pad { padding-left: clamp(1.5rem, 4vw, 4rem); padding-right: clamp(1.5rem, 4vw, 4rem); }
 }
 @media (max-width: 760px) {
+  .contact:has(.workflow-stage) { padding-bottom: 20rem; }
+  .workflow-stage { bottom: -50px; height: 860px; }
   .hero { min-height: 760px; padding-top: 8rem; padding-bottom: 6rem; }
   .hero h1 { font-size: clamp(3.8rem, 17vw, 6.3rem); }
   .hero-copy { font-size: .99rem; margin-top: 1.8rem; }
@@ -295,7 +296,6 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--mint); outline-
   .project-card:hover { padding-left: .5rem; padding-right: .5rem; }
   .contact-layout { grid-template-columns: 1fr; margin-top: 3rem; gap: 3.5rem; }
   .contact-links { margin-top: 2.5rem; }
-  .workflow-stage { height: 580px; }
   .site-footer { flex-wrap: wrap; justify-content: center; text-align: center; }
 }
 @media (max-width: 430px) {
@@ -308,6 +308,18 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--mint); outline-
   .stats-row strong { font-size: 2rem; }
   .stats-row span { font-size: .72rem; }
 }
+
+/* Custom cursor: only shown once a mouse moves, so touch and keyboard users never lose anything */
+.cursor-dot, .cursor-ring { position: fixed; z-index: 100; top: 0; left: 0; border-radius: 50%; opacity: 0; pointer-events: none; transition: width .25s ease, height .25s ease, margin .25s ease, opacity .2s ease, scale .15s ease, background .25s ease, border-color .25s ease; }
+.cursor-dot { width: 8px; height: 8px; margin: -4px; background: var(--mint); }
+.cursor-ring { width: 34px; height: 34px; margin: -17px; border: 1.5px solid rgba(64, 224, 183, .6); }
+.has-cursor:not(.cursor-text), .has-cursor:not(.cursor-text) * { cursor: none !important; }
+.has-cursor:not(.cursor-text) :is(.cursor-dot, .cursor-ring) { opacity: 1; }
+.cursor-link .cursor-ring { width: 54px; height: 54px; margin: -27px; border-color: var(--mint); background: rgba(64, 224, 183, .12); }
+.cursor-on-light .cursor-dot { background: var(--mint-deep); }
+.cursor-on-light .cursor-ring { border-color: var(--mint-deep); }
+.cursor-on-mint .cursor-dot { background: var(--ink); }
+.cursor-down .cursor-ring { scale: .8; }
 
 .not-found { min-height: 100svh; display: grid; place-content: center; justify-items: start; gap: 1.2rem; padding: 2rem; background: var(--ink); color: var(--white); }
 .not-found h1 { margin: 0; font-size: clamp(2.8rem, 9vw, 5.5rem); line-height: .95; font-weight: 600; letter-spacing: -.065em; }
