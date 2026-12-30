@@ -1,8 +1,7 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { MINT, canvasTexture, createCore, createStage, easeInOut, easeOut, glowTexture, type CreateScene } from "./sceneKit";
 
-const MINT = new THREE.Color("#40e0b7");
 const MINT_BRIGHT = new THREE.Color("#73f2cf");
 
 // `along` is the direction of flow, `across` is the lane. Icons are 24x24 stroke paths.
@@ -31,24 +30,12 @@ const NODE_TIMES = [0.25, 1.6, 3.4, 3.6, 3.8, 5.6];
 const INTRO = 1.8;
 
 const { smoothstep, clamp, damp } = THREE.MathUtils;
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
-const easeOut = (t: number) => 1 - (1 - t) ** 4;
 
 /** Position inside run 0 or 1, or -1 before that run has started. */
 const runTime = (flow: number, run: number) => {
   const t = flow - (run * CYCLE) / 2;
   return t < 0 ? -1 : t % CYCLE;
 };
-
-function canvasTexture(size: number, draw: (ctx: CanvasRenderingContext2D) => void) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  draw(canvas.getContext("2d")!);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
-}
 
 const iconTexture = (path: string) =>
   canvasTexture(256, (ctx) => {
@@ -59,16 +46,6 @@ const iconTexture = (path: string) =>
     ctx.lineWidth = 1.7;
     ctx.lineCap = ctx.lineJoin = "round";
     ctx.stroke(new Path2D(path));
-  });
-
-const glowTexture = () =>
-  canvasTexture(128, (ctx) => {
-    const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gradient.addColorStop(0, "rgba(255,255,255,1)");
-    gradient.addColorStop(0.35, "rgba(255,255,255,.32)");
-    gradient.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 128, 128);
   });
 
 /** Thin rounded outline that sits on top of a tile. */
@@ -110,34 +87,10 @@ const edgeMaterial = () =>
       }`,
   });
 
-export type WorkflowScene = { setRunning(running: boolean): void; dispose(): void };
-
-export function createWorkflowScene(
-  container: HTMLElement,
-  canvas: HTMLCanvasElement,
-  reducedMotion: boolean,
-): WorkflowScene {
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  let pixelRatio = Math.min(window.devicePixelRatio, 2);
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 120);
+export const createWorkflowScene: CreateScene = (container, canvas, reducedMotion) => {
+  const { scene, camera, pointer, run } = createStage(container, canvas, reducedMotion, 26);
   const world = new THREE.Group();
   scene.add(world);
-
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const environment = pmrem.fromScene(room, 0.04);
-  room.dispose();
-  pmrem.dispose();
-  scene.environment = environment.texture;
-  scene.environmentIntensity = 0.5;
-  const key = new THREE.DirectionalLight("#dffff5", 1.7);
-  key.position.set(-5, 9, 5);
-  const rim = new THREE.DirectionalLight(MINT, 1.4);
-  rim.position.set(6, 3, -8);
-  scene.add(key, rim);
 
   const glow = glowTexture();
   const glowMaterial = () =>
@@ -176,13 +129,7 @@ export function createWorkflowScene(
   });
 
   // The agent carries a floating core instead of an icon.
-  const core = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(0.56, 0),
-    new THREE.MeshStandardMaterial({ color: MINT, metalness: 0.25, roughness: 0.22, flatShading: true, emissive: MINT, emissiveIntensity: 0.12 }),
-  );
-  const coreGlow = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: glow, color: MINT, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
-  );
+  const { crystal: core, halo: coreGlow } = createCore(0.56, glow);
   nodes[AGENT].tile.add(core, coreGlow);
 
   const packetGeometry = new THREE.SphereGeometry(0.075, 16, 12);
@@ -267,25 +214,16 @@ export function createWorkflowScene(
     fits(far);
   }
 
-  function resize() {
-    width = container.clientWidth;
-    height = container.clientHeight;
-    if (!width || !height) return;
-    renderer.setPixelRatio(pixelRatio);
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+  function resize(nextWidth: number, nextHeight: number) {
+    width = nextWidth;
+    height = nextHeight;
     layout();
     fitCamera();
-    if (reducedMotion) draw(0);
   }
 
-  // Reduced motion shows one settled frame, mid-run.
-  let time = reducedMotion ? INTRO + 3 : 0;
-  const pointer = new THREE.Vector2();
   const activity = new Float32Array(NODES.length);
 
-  function draw(delta: number) {
+  function draw(time: number, delta: number) {
     const flow = time - INTRO;
     const runs = [runTime(flow, 0), runTime(flow, 1)];
 
@@ -306,7 +244,6 @@ export function createWorkflowScene(
     const thinking = activity[AGENT];
     core.position.y = 0.98 + (reducedMotion ? 0 : Math.sin(time * 1.3) * 0.06);
     core.rotation.y += delta * (0.35 + thinking * 1.5);
-    core.rotation.x = 0.35;
     core.material.emissiveIntensity = 0.12 + thinking * 0.5;
     coreGlow.position.y = core.position.y;
     coreGlow.scale.setScalar(2.3 + thinking * 0.9);
@@ -316,13 +253,13 @@ export function createWorkflowScene(
       const { start, duration } = EDGES[i];
       const { uHead, uGate, uDraw } = line.material.uniforms;
       uDraw.value = easeInOut(clamp((time - 0.5 - i * 0.08) / 0.9, 0, 1)) * 1.03;
-      packets.forEach((packet, run) => {
-        const t = runs[run];
+      packets.forEach((packet, lane) => {
+        const t = runs[lane];
         const progress = t < 0 ? 0 : easeInOut(clamp((t - start) / duration, 0, 1));
         const lit = t < 0 ? 0 : smoothstep(t, start, start + 0.25);
         const end = start + duration;
-        uHead.value.setComponent(run, progress);
-        uGate.value.setComponent(run, lit * (1 - smoothstep(t, end - 0.1, end + 0.6)));
+        uHead.value.setComponent(lane, progress);
+        uGate.value.setComponent(lane, lit * (1 - smoothstep(t, end - 0.1, end + 0.6)));
         const scale = lit * (1 - smoothstep(t, end - 0.2, end));
         packet.visible = scale > 0.001;
         if (packet.visible) {
@@ -336,62 +273,8 @@ export function createWorkflowScene(
       world.rotation.y = damp(world.rotation.y, pointer.x * 0.13 + Math.sin(time * 0.22) * 0.03, 2.5, delta);
       world.rotation.x = damp(world.rotation.x, pointer.y * 0.06, 2.5, delta);
     }
-
-    renderer.render(scene, camera);
   }
 
-  let frame = 0;
-  let last = 0;
-  let slowFrames = 0;
-  function tick(now: number) {
-    frame = requestAnimationFrame(tick);
-    const raw = (now - last) / 1000;
-    last = now;
-    // Drop to a lighter resolution once if the device cannot keep up.
-    slowFrames = raw > 0.026 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-    if (slowFrames > 45 && pixelRatio > 1) {
-      pixelRatio = 1;
-      slowFrames = 0;
-      resize();
-    }
-    const delta = Math.min(raw, 0.05);
-    time += delta;
-    draw(delta);
-  }
-
-  const onPointerMove = (event: PointerEvent) => {
-    if (event.pointerType === "touch") return;
-    pointer.set((event.clientX / window.innerWidth) * 2 - 1, (event.clientY / window.innerHeight) * 2 - 1);
-  };
-  const observer = new ResizeObserver(resize);
-  observer.observe(container);
-  resize();
-
-  const stop = () => {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    window.removeEventListener("pointermove", onPointerMove);
-  };
-
-  return {
-    setRunning(running) {
-      if (reducedMotion || running === frame > 0) return;
-      if (!running) return stop();
-      last = performance.now();
-      window.addEventListener("pointermove", onPointerMove, { passive: true });
-      frame = requestAnimationFrame(tick);
-    },
-    dispose() {
-      stop();
-      observer.disconnect();
-      scene.traverse((object) => {
-        const { geometry, material } = object as THREE.Mesh<THREE.BufferGeometry, THREE.Material & { map?: THREE.Texture | null }>;
-        geometry?.dispose();
-        material?.map?.dispose();
-        material?.dispose();
-      });
-      environment.dispose();
-      renderer.dispose();
-    },
-  };
-}
+  // Reduced motion shows one settled frame, mid-run.
+  return run(resize, draw, INTRO + 3);
+};

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import SiteHeader, { type ServiceGroup } from "@/components/SiteHeader";
-import WorkflowStage from "@/components/WorkflowStage";
+import SceneStage from "@/components/SceneStage";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -228,6 +228,9 @@ const serviceGroups = projects.reduce<ServiceGroup[]>((groups, project) => {
   return groups;
 }, []);
 
+const loadSystem = () => import("@/lib/systemScene").then((module) => module.createSystemScene);
+const loadWorkflow = () => import("@/lib/workflowScene").then((module) => module.createWorkflowScene);
+
 const EMAIL = "zain.kamboh003@gmail.com";
 
 export default function Home() {
@@ -265,28 +268,25 @@ export default function Home() {
       <main>
         <section className="hero section-pad" id="home">
           <div className="hero-grid" aria-hidden="true" />
-          <div className="hero-orbit hero-orbit-one" aria-hidden="true" />
-          <div className="hero-orbit hero-orbit-two" aria-hidden="true" />
-          <div className="hero-flow" aria-hidden="true">
-            <span className="flow-track flow-track-a" />
-            <span className="flow-track flow-track-b" />
-            <span className="flow-node flow-node-one" />
-            <span className="flow-node flow-node-two" />
-            <span className="flow-node flow-node-three" />
-            <span className="flow-core" />
-          </div>
+          <SceneStage className="hero-stage" load={loadSystem} />
           <div className="hero-content">
-            <div className="eyebrow"><span className="eyebrow-line" /> AUTONOMOUS SYSTEMS ENGINEERING</div>
-            <div className="hero-kicker">OPERATIVE_ID / 001 <span>GLOBAL · REMOTE</span><span className="hero-status"><i className="status-dot" /> AVAILABLE FOR SELECTED BUILDS</span></div>
-            <h1>Make the system<br /><em>do the work.</em></h1>
-            <p className="hero-copy">Zain Ul Abideen is an AI Automation Engineer building intelligent ecosystems that turn human intent into reliable machine execution.</p>
-            <div className="hero-actions">
+            <div className="hero-status hero-rise"><i className="status-dot" /> AVAILABLE FOR SELECTED BUILDS</div>
+            <h1>
+              <span className="hero-line"><span>Make the system</span></span>{" "}
+              <span className="hero-line"><em>do the work.</em></span>
+            </h1>
+            <p className="hero-copy hero-rise">Zain Ul Abideen is an AI Automation Engineer building intelligent ecosystems that turn human intent into reliable machine execution.</p>
+            <div className="hero-actions hero-rise">
               <a className="button button-primary" href="#work">Explore the archive <ArrowRight size={17} /></a>
               <a className="button button-ghost" href="#contact">Start a conversation <ArrowUpRight size={16} /></a>
             </div>
           </div>
-          <div className="hero-footnote"><span>SCROLL TO TRACE THE SYSTEM</span><ChevronDown size={16} /></div>
-          <div className="hero-signal" aria-hidden="true"><span>SYS</span><span className="signal-bar"><i /><i /><i /><i /><i /></span><span>READY</span></div>
+          <div className="hero-bar hero-rise">
+            <span className="hero-footnote">SCROLL TO TRACE THE SYSTEM <ChevronDown size={16} /></span>
+            <span className="hero-id">OPERATIVE_ID / 001 <b>GLOBAL · REMOTE</b></span>
+            <span className="hero-discipline">AUTONOMOUS SYSTEMS ENGINEERING</span>
+            <span className="hero-signal" aria-hidden="true">SYS <span className="signal-bar"><i /><i /><i /><i /><i /></span> READY</span>
+          </div>
         </section>
 
         <section className="intro section-pad" id="about">
@@ -368,7 +368,7 @@ export default function Home() {
         </section>
 
         <section className="contact section-pad dark-section" id="contact">
-          <WorkflowStage />
+          <SceneStage className="workflow-stage" load={loadWorkflow} />
           <div className="section-index section-index-light">05 <span>/</span> COMMS</div>
           <div className="contact-layout">
             <div className="contact-intro"><div className="section-label mint-label">GET_IN_TOUCH</div><h2>Have a system<br />in mind?</h2><p>Bring the messy version. We’ll find the signal, define the architecture, and build the part that moves everything forward.</p><div className="contact-links"><a href={`mailto:${EMAIL}`}><Mail size={17} /> {EMAIL} <ArrowUpRight size={14} /></a><span><MapPin size={17} /> Lahore, Punjab, Pakistan</span><a href="https://www.linkedin.com/in/zain-ul-abideen-32a1512a5/" target="_blank" rel="noreferrer"><Linkedin size={17} /> LinkedIn profile <ArrowUpRight size={14} /></a></div></div>

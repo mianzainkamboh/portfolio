@@ -1,28 +1,35 @@
 import { useEffect, useRef, useState } from "react";
-import type { WorkflowScene } from "@/lib/workflowScene";
+import type { CreateScene, StageScene } from "@/lib/sceneKit";
 
-export default function WorkflowStage() {
+type Props = {
+  className: string;
+  /** Dynamic import of the scene, so 3D code never delays the page itself. */
+  load: () => Promise<CreateScene>;
+};
+
+/** Decorative 3D canvas: loads when close to the screen, and only runs while visible. */
+export default function SceneStage({ className, load }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const loadRef = useRef(load);
   const [status, setStatus] = useState<"idle" | "ready" | "failed">("idle");
 
   useEffect(() => {
     const stage = stageRef.current;
     const canvas = canvasRef.current;
     if (!stage || !canvas) return;
-    let scene: WorkflowScene | undefined;
+    let scene: StageScene | undefined;
     let cancelled = false;
     let visible = false;
 
-    // Fetch the 3D code only when the visitor gets close to it.
     const loader = new IntersectionObserver(async ([entry]) => {
       if (!entry.isIntersecting) return;
       loader.disconnect();
       try {
-        const { createWorkflowScene } = await import("@/lib/workflowScene");
+        const createScene = await loadRef.current();
         if (cancelled) return;
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        scene = createWorkflowScene(stage, canvas, reduced);
+        scene = createScene(stage, canvas, reduced);
         scene.setRunning(visible);
         setStatus("ready");
       } catch {
@@ -33,7 +40,7 @@ export default function WorkflowStage() {
     const player = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       scene?.setRunning(visible);
-    }, { threshold: 0.12 });
+    }, { threshold: 0.05 });
 
     loader.observe(stage);
     player.observe(stage);
@@ -45,15 +52,11 @@ export default function WorkflowStage() {
     };
   }, []);
 
-  // Without WebGL the contact section simply shows its text and form.
+  // Without WebGL the section simply shows its text.
   if (status === "failed") return null;
 
   return (
-    <div
-      ref={stageRef}
-      className={`workflow-stage ${status === "ready" ? "is-ready" : ""}`}
-      aria-hidden="true"
-    >
+    <div ref={stageRef} className={`scene-stage ${className} ${status === "ready" ? "is-ready" : ""}`} aria-hidden="true">
       <canvas ref={canvasRef} />
     </div>
   );
